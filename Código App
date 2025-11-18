@@ -1,0 +1,77 @@
+dependencies {
+    implementation("com.squareup.retrofit2:retrofit:2.9.0")
+    implementation("com.squareup.retrofit2:converter-gson:2.9.0")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3")
+}
+
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:padding="16dp">
+
+    <TextView
+        android:id="@+id/textView"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Carregando..."
+        android:textSize="18sp" />
+
+</LinearLayout>
+
+data class User(
+    val id: Int,
+    val nome: String
+)
+
+import retrofit2.http.GET
+
+interface ApiService {
+    @GET("usuarios")
+    suspend fun getUsuarios(): List<User>
+}
+
+import retrofit2.Retrofit
+import retrofit2.converter.gson.GsonConverterFactory
+
+object RetrofitClient {
+    private val retrofit = Retrofit.Builder()
+        .baseUrl("https://seu-endpoint.com/") 
+        .addConverterFactory(GsonConverterFactory.create())
+        .build()
+
+    val api: ApiService = retrofit.create(ApiService::class.java)
+}
+
+import androidx.appcompat.app.AppCompatActivity
+import android.os.Bundle
+import android.widget.TextView
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
+
+class MainActivity : AppCompatActivity() {
+
+    private lateinit var textView: TextView
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContentView(R.layout.activity_main)
+
+        textView = findViewById(R.id.textView)
+
+        lifecycleScope.launch {
+            try {
+                val usuarios = RetrofitClient.api.getUsuarios()
+
+                val nomes = usuarios.joinToString("\n") {
+                    "${it.id}: ${it.nome}"
+                }
+
+                textView.text = nomes
+
+            } catch (e: Exception) {
+                textView.text = "Erro: ${e.message}"
+            }
+        }
+    }
+}
